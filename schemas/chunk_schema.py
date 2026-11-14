@@ -19,8 +19,7 @@ class Chunk(BaseModel):
     # LLM's own judgement -- Pipeline.run() stamps these deterministically
     # from analysis.processing / analysis.metadata after generation, so a
     # retrieval agent can always resolve a chunk back to its exact source
-    # paper/JSON/markdown file, closing the same citation-reliability gap
-    # André flagged in the internal Copilot agent.
+    # paper/JSON/markdown file, so citations stay reliable.
     paper_id: str = ""
     source_file: str = ""
     paper_title: str = ""
