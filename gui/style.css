@@ -453,3 +453,11 @@ select {
 .model-test.bad { color: var(--error); }
 
 #modelAdvanced .field { margin-bottom: 14px; }
+#modelPicker {
+  background-image: none;
+  font-family: var(--font-mono);
+  padding: 4px;
+}
+#modelPicker option { padding: 3px 6px; }
+#modelAdvanced input[type="text"]:focus { border-color: var(--accent); }
+#modelPickerField { margin-top: 14px; }

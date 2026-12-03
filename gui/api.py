@@ -11,6 +11,7 @@ Architecture:
 
 import json
 import os
+import re
 import subprocess
 import sys
 import threading
@@ -45,6 +46,14 @@ DEFAULT_OUTPUT_DIR = "outputs"
 # quietly drifted apart. Both now read the same active pack's envelope
 # (packs/<id>/pack.json) instead. See src/packs/.
 DEFAULT_ENVELOPE = PackLoader.get_active().envelope
+
+
+# Models whose output is not plain text (speech, images, video, live audio,
+# embeddings) can't do the tool's work, so the model list leaves them out.
+_NOT_TEXT_OUT = ("embedding", "tts", "image", "imagen", "veo", "audio", "live", "aqa")
+# Google's 429 for a model with no free quota says "limit: 0"; a used-up
+# daily quota names the real limit instead.
+_ZERO_QUOTA = re.compile(r"limit:\s*0\b")
 
 
 class PipelineAPI:
@@ -327,6 +336,8 @@ class PipelineAPI:
                 code = getattr(e, "code", None)
                 if code == 404:
                     msg, ok = "Not found. Check the spelling or use Show available models.", False
+                elif code == 429 and _ZERO_QUOTA.search(str(e)):
+                    msg, ok = "No free quota for this model on your key (limit 0). Pick another one.", False
                 elif code == 429:
                     msg, ok = "Name is right, but this key's daily limit is used up.", True
                 elif code in (503, 504):
@@ -349,6 +360,7 @@ class PipelineAPI:
                 m.name for m in client.models.list()
                 if "gemini" in (m.name or "")
                 and "generateContent" in (getattr(m, "supported_actions", None) or [])
+                and not any(word in m.name for word in _NOT_TEXT_OUT)
             ]
         except Exception as e:
             return {"error": f"Could not get the list from Google: {e}"}
