@@ -31,8 +31,8 @@ class KnowledgeBaseBuilder:
         self.kb_dir = Path(kb_dir)
         # Which relevance field counts as "is this paper relevant at
         # all" -- the pack's first relevance target (e.g.
-        # seat_recliner_relevance, or corrosion_relevance for a
-        # different pack). Was hardcoded to "seat_recliner_relevance".
+        # sliding_bearing_relevance, or corrosion_relevance for a
+        # different pack). Used to be one hardcoded field name.
         self.primary_relevance_key = (
             self.pack.relevance_targets[0] if self.pack.relevance_targets else ""
         )
@@ -193,7 +193,7 @@ class KnowledgeBaseBuilder:
             note="Keyword-filtered from extracted materials/coatings -- not a separate AI judgment.",
         )
 
-        # <pack>.md -- was hardcoded "seat_recliner.md" with hardcoded
+        # <pack>.md -- used to be one hardcoded file name with hardcoded
         # relevance/metric field names; now driven by the active pack.
         lines = [f"# {self.pack.name} Relevance — Extracted Findings", ""]
         for stem, d in papers:

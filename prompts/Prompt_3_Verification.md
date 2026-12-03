@@ -311,7 +311,7 @@ means adding records the extraction missed.
 
 9e.
 
-For `relevance.automotive_relevance` and `relevance.seat_recliner_relevance`:
+For {{PACK_RELEVANCE_INLINE}}:
 verify that `stated_in_paper=true` is used ONLY when the paper itself
 explicitly discusses that domain. If the JSON marked something as
 `stated_in_paper=true` but you cannot find that domain discussed anywhere

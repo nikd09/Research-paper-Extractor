@@ -9,7 +9,7 @@ touches these fields already accesses them by STRING name via getattr()
 (validator.py, crosscheck.py, escalation.py all loop over a field-name
 list), not by hardcoded dot-access like `analysis.performance.wear_rates`.
 A repo-wide check confirmed there is no hardcoded `.friction_coefficients`
-/ `.wear_rates` / `.seat_recliner_relevance` style access anywhere outside
+/ `.wear_rates` / `.sliding_bearing_relevance` style access anywhere outside
 this pack system and the prompt files (which are handled separately by
 src/packs/prompt_renderer.py). So swapping which fields exist doesn't
 break anything downstream -- JSONWriter just calls `.model_dump()`

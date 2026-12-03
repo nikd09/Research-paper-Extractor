@@ -21,7 +21,7 @@ TOOL = "Engineering_Knowledge_Extractor"
 LAUNCHER_SRC = "scripts/run_engineering_knowledge_extractor.bat"
 LAUNCHER_IN_ZIP = "Start Engineering Knowledge Extractor.bat"
 
-SHIPPED_PACK = "seat-recliner"
+SHIPPED_PACK = "polymer-sliding-bearings"
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -44,7 +44,7 @@ INCLUDE = [
 
 KNOWN_EXCLUDED = [
     ".github/*", "site/*", "tests/*", "papers/*", "knowledge_base/*", "docs/*",
-    "packs/pfas-corrosion/*", "packs/seat-recliner-bearing/*", "CHANGELOG_v3.md", "README.md", "gui/README.md",
+    "packs/pfas-corrosion/*", "packs/seat-recliner/*", "packs/seat-recliner-bearing/*", "CHANGELOG_v3.md", "README.md", "gui/README.md",
     "gui/gui_settings.json", "main.py", "synthesize.py", "Setup.bat",
     "Start GUI.bat", ".gitignore", "scripts/make_team_zip.py", LAUNCHER_SRC,
 ]
@@ -53,6 +53,7 @@ DENY = [
     r"Saint-?Gobain", r"Willich", r"N7215177", r"hsdgermany", r"nikd09",
     r"\bNik\b", r"Claude", r"Anthropic", r"ChatGPT", r"Copilot", r"Andr[eé]\b",
     r"[A-Za-z]:\\Users\\", r"/home/", r"Co-Authored", r"AI-generated",
+    r"PRO100E", r"OILES", r"Drymet", r"GGB", r"EU OEM", r"euro-cent", r"seat.?recliner",
 ]
 # Functional prompt text, not a comment: reviewed and accepted.
 AUDIT_ACCEPTED = {"prompts/Prompt_4_RAG_Optimization.md": [r"Copilot"]}

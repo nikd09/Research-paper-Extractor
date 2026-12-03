@@ -1,0 +1,23 @@
+{
+  "id": "polymer-sliding-bearings",
+  "name": "Polymer sliding bearings: friction and wear",
+  "application": "Example topic. Self-lubricating polymer and polymer-composite materials for plain (sliding) bearings: how friction, wear, load capacity and temperature limits depend on the material, its fillers and the test conditions, dry or lubricated. Copy this topic and describe your own application here before relying on it.",
+  "metrics": [
+    "friction_coefficients",
+    "wear_rates",
+    "mechanical_properties",
+    "loads",
+    "temperatures",
+    "sliding_speeds"
+  ],
+  "relevance_targets": [
+    "sliding_bearing_relevance"
+  ],
+  "compliance": {
+    "mode": "note",
+    "prompt_text": "Label every ranked material as PFAS/fluoropolymer-containing or PFAS-free using `contains_fluoropolymer_or_pfas` (set `pfas_free_compliant=\"no\"` for flagged materials, `\"yes\"` for materials with no flagged entries, `\"unclear\"` if the underlying data doesn't specify). This topic has no PFAS requirement: do not rank a material higher or lower because of the flag, only label it."
+  },
+  "envelope": "Example operating conditions: plain bearings or sliding layers made of polymers or polymer composites, running dry or lubricated against steel, at low to moderate sliding speed and contact pressure, from room temperature up to about 150 C. Low friction, low wear and enough load capacity matter most. Replace this with the real conditions of your application.",
+  "requirements_dir": "docs/requirements-polymer-sliding-bearings",
+  "output_dir": "outputs"
+}

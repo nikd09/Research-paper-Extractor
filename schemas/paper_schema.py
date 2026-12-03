@@ -27,7 +27,7 @@ class Processing(BaseModel):
     source_file: str = ""
 
     # Which pack (research focus) produced this record -- e.g.
-    # "seat-recliner" or "pfas-corrosion" (see src/packs/). Stamped by
+    # "polymer-sliding-bearings" (see src/packs/). Stamped by
     # Pipeline.run() the same way paper_id/source_file are, never left
     # for the model to fill in. Exists so an output folder that
     # accidentally ends up holding two different packs' results is
@@ -91,10 +91,9 @@ class EngineeringKnowledge(BaseModel):
 class MaterialEntry(BaseModel):
     name: str = ""
 
-    # Fluoropolymer/PFAS content is a hard compliance constraint for the
-    # downstream seat-recliner application (per the project's actual
-    # spec/market-case documents -- PFAS-free / PTFE-free is a named
-    # requirement, not a soft preference). Common fluoropolymer chemistries
+    # Fluoropolymer/PFAS content can be a hard compliance constraint for
+    # the target application (the active topic's compliance rule decides
+    # whether it excludes, includes or only labels). Common fluoropolymer chemistries
     # in tribology literature: PTFE, PVDF, FEP, PFA, ETFE, or any material
     # the paper explicitly states contains PFAS.
     contains_fluoropolymer_or_pfas: bool = False
@@ -234,11 +233,11 @@ PerformanceMetrics = _build_performance_metrics_model(_PackLoader.get_active())
 # ---------- RELEVANCE ----------
 #
 # Confirmed failure mode (seen on two unrelated papers): the old
-# `automotive_relevance: str` / `seat_recliner_relevance: str` fields had
+# application-relevance fields were plain strings and had
 # no "leave blank if unsupported" instruction anywhere, and their very
 # names presuppose relevance exists -- so a schema-conformant model always
 # filled them, including for a hydropower-turbine paper that never
-# mentions automotive or seat-recliner applications at all.
+# mentions the target application at all.
 #
 # This is kept (it's a genuine business-relevance feature for the
 # downstream retrieval use case) but restructured so a fabricated-sounding
@@ -259,8 +258,8 @@ class RelevanceNote(BaseModel):
 
 
 # Same pack-driven approach as PerformanceMetrics above: which relevance
-# targets exist (automotive_relevance/seat_recliner_relevance today,
-# something like corrosion_relevance for a different pack) comes from
+# targets exist (e.g. sliding_bearing_relevance, or something like
+# corrosion_relevance for a different pack) comes from
 # packs/*/pack.json's `relevance_targets` list, not a fixed class here.
 from src.packs.schema_builder import (
     build_relevance_model as _build_relevance_model,
