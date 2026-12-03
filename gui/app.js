@@ -512,6 +512,13 @@ el.resetModelsBtn = document.getElementById("resetModelsBtn");
 el.testModelsBtn = document.getElementById("testModelsBtn");
 el.listModelsBtn = document.getElementById("listModelsBtn");
 el.modelSettingsNote = document.getElementById("modelSettingsNote");
+el.modelPicker = document.getElementById("modelPicker");
+el.modelPickerField = document.getElementById("modelPickerField");
+
+let lastModelField = "mMain1";
+for (const id of Object.keys(MODEL_FIELDS)) {
+  document.getElementById(id).addEventListener("focus", () => (lastModelField = id));
+}
 
 const shortName = (m) => (m || "").replace("models/", "");
 const fieldValue = (id) => document.getElementById(id).value.trim();
@@ -566,12 +573,23 @@ el.listModelsBtn.addEventListener("click", async () => {
     el.modelSettingsNote.textContent = result.error;
     return;
   }
-  document.getElementById("modelList").innerHTML = result.models
-    .map((m) => `<option value="${shortName(m)}"></option>`)
+  el.modelPicker.innerHTML = result.models
+    .map((m) => `<option value="${shortName(m)}">${shortName(m)}</option>`)
     .join("");
+  el.modelPickerField.style.display = "";
   el.modelSettingsNote.className = "pack-note ok";
   el.modelSettingsNote.textContent =
-    `${result.models.length} models found. Click into a box to pick one from the list.`;
+    `${result.models.length} models found (list below).`;
+  document.getElementById(lastModelField).focus();
+});
+
+el.modelPicker.addEventListener("change", () => {
+  const box = document.getElementById(lastModelField);
+  box.value = el.modelPicker.value;
+  const d = document.querySelector(`.model-test[data-for="${lastModelField}"]`);
+  d.textContent = "Changed. Click Test, then Save.";
+  d.className = "model-test";
+  box.focus();
 });
 
 el.testModelsBtn.addEventListener("click", async () => {

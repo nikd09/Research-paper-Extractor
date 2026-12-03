@@ -63,31 +63,30 @@
         <details class="advanced-toggle" id="modelAdvanced">
           <summary>Advanced: model names</summary>
           <p class="subtitle-small">Change these only when a model stops working (for example "not found") or you are told to. Saved on this PC only.</p>
-          <datalist id="modelList"></datalist>
           <div class="field">
             <label>Processing papers: tried in this order</label>
-            <input type="text" id="mMain1" list="modelList" placeholder="Main model" />
+            <input type="text" id="mMain1" placeholder="Main model" />
             <div class="model-test" data-for="mMain1"></div>
-            <input type="text" id="mMain2" list="modelList" placeholder="Backup 1" style="margin-top:6px" />
+            <input type="text" id="mMain2" placeholder="Backup 1" style="margin-top:6px" />
             <div class="model-test" data-for="mMain2"></div>
-            <input type="text" id="mMain3" list="modelList" placeholder="Backup 2" style="margin-top:6px" />
+            <input type="text" id="mMain3" placeholder="Backup 2" style="margin-top:6px" />
             <div class="model-test" data-for="mMain3"></div>
           </div>
           <div class="field">
             <label>Second check (a cheaper model)</label>
-            <input type="text" id="mCrosscheck" list="modelList" />
+            <input type="text" id="mCrosscheck" />
             <div class="model-test" data-for="mCrosscheck"></div>
           </div>
           <div class="field">
             <label>Last check of difficult values</label>
-            <input type="text" id="mEscalation" list="modelList" />
+            <input type="text" id="mEscalation" />
             <div class="model-test" data-for="mEscalation"></div>
           </div>
           <div class="field">
             <label>Knowledge base: Flash / Pro</label>
-            <input type="text" id="mSynthFlash" list="modelList" />
+            <input type="text" id="mSynthFlash" />
             <div class="model-test" data-for="mSynthFlash"></div>
-            <input type="text" id="mSynthPro" list="modelList" style="margin-top:6px" />
+            <input type="text" id="mSynthPro" style="margin-top:6px" />
             <div class="model-test" data-for="mSynthPro"></div>
           </div>
           <div class="actions">
@@ -97,6 +96,11 @@
           <div class="actions">
             <button class="btn btn-primary" id="saveModelsBtn">Save</button>
             <button class="btn btn-ghost" id="resetModelsBtn">Reset to defaults</button>
+          </div>
+          <div class="field" id="modelPickerField" style="display:none">
+            <label>Available models</label>
+            <select id="modelPicker" size="8"></select>
+            <div class="field-hint">Click a box above, then click a model here to put it into that box.</div>
           </div>
           <div class="pack-note" id="modelSettingsNote"></div>
         </details>
