@@ -27,6 +27,11 @@ from src.core.pdf_reader import PDFReader
 from src.pipeline.pipeline import Pipeline
 from src.utils.file_utils import FileUtils
 from src.utils.output_checker import OutputChecker
+from google import genai
+from google.genai import errors as genai_errors
+from google.genai import types as genai_types
+
+from src.utils import config as cfg
 from src.utils.config import PREFERRED_MODELS, SYNTHESIS_MODEL_OPTIONS
 from src.knowledge_base.synthesizer import Synthesizer
 from src.packs.loader import PackLoader
@@ -272,6 +277,82 @@ class PipelineAPI:
 
     def get_models(self):
         return PREFERRED_MODELS
+
+    # ------------------------------------------------------------------
+    # Advanced: model names (saved per PC in model_settings.json)
+    # ------------------------------------------------------------------
+
+    def get_model_settings(self):
+        return {
+            "current": cfg.current_model_settings(),
+            "defaults": cfg.DEFAULT_MODEL_SETTINGS,
+            "customised": Path(cfg.MODEL_SETTINGS_FILE).exists(),
+        }
+
+    def save_model_settings(self, settings):
+        if self._running:
+            return {"error": "Wait until the current run has finished."}
+        cleaned = cfg.clean_model_settings(settings)
+        Path(cfg.MODEL_SETTINGS_FILE).write_text(json.dumps(cleaned, indent=2), encoding="utf-8")
+        cfg.apply_model_settings(cleaned)
+        return {"ok": True, "settings": cleaned}
+
+    def reset_model_settings(self):
+        if self._running:
+            return {"error": "Wait until the current run has finished."}
+        Path(cfg.MODEL_SETTINGS_FILE).unlink(missing_ok=True)
+        cfg.apply_model_settings(cfg.DEFAULT_MODEL_SETTINGS)
+        return {"ok": True, "settings": cfg.current_model_settings()}
+
+    def _test_client(self):
+        if not cfg.FREE_API_KEYS:
+            return None
+        return genai.Client(
+            api_key=cfg.FREE_API_KEYS[0],
+            http_options=genai_types.HttpOptions(timeout=30_000),
+        )
+
+    def test_models(self, names):
+        """One tiny request per name. A busy model or a used-up key still
+        proves the name exists, so those count as found."""
+        client = self._test_client()
+        if client is None:
+            return {"error": "No API key found. Add your key to the .env file first."}
+        results = {}
+        for name in dict.fromkeys(cfg.normalize_model_name(n) for n in names if n):
+            try:
+                client.models.generate_content(model=name, contents="Reply with the word OK.")
+                results[name] = {"ok": True, "message": "Works"}
+            except genai_errors.APIError as e:
+                code = getattr(e, "code", None)
+                if code == 404:
+                    msg, ok = "Not found. Check the spelling or use Show available models.", False
+                elif code == 429:
+                    msg, ok = "Name is right, but this key's daily limit is used up.", True
+                elif code in (503, 504):
+                    msg, ok = "Name is right, but the model is busy right now.", True
+                elif code in (401, 403):
+                    msg, ok = "Google refused your API key.", False
+                else:
+                    msg, ok = f"Not accepted ({code}): {getattr(e, 'message', '') or e}", False
+                results[name] = {"ok": ok, "message": msg}
+            except Exception as e:
+                results[name] = {"ok": False, "message": f"No answer from Google: {e}"}
+        return {"results": results}
+
+    def list_available_models(self):
+        client = self._test_client()
+        if client is None:
+            return {"error": "No API key found. Add your key to the .env file first."}
+        try:
+            names = [
+                m.name for m in client.models.list()
+                if "gemini" in (m.name or "")
+                and "generateContent" in (getattr(m, "supported_actions", None) or [])
+            ]
+        except Exception as e:
+            return {"error": f"Could not get the list from Google: {e}"}
+        return {"models": sorted(set(names), reverse=True)}
 
     def get_synthesis_models(self):
         # [{key: "flash", label: "Flash (fast, cheap)"}, {key: "pro", label: "Pro (slower, stronger reasoning)"}]
@@ -690,7 +771,7 @@ def main():
     html_path = Path(__file__).parent / "index.html"
 
     window = webview.create_window(
-        "Engineering Knowledge Extraction Pipeline",
+        "Engineering Knowledge Extractor",
         str(html_path),
         js_api=api,
         width=1120,

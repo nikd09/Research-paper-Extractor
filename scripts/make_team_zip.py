@@ -16,9 +16,9 @@ import zipfile
 from datetime import date
 from pathlib import Path
 
-TOOL = "Research_Paper_Extractor"
-LAUNCHER_SRC = "scripts/run_research_paper_extractor.bat"
-LAUNCHER_IN_ZIP = "Start Research Paper Extractor.bat"
+TOOL = "Engineering_Knowledge_Extractor"
+LAUNCHER_SRC = "scripts/run_engineering_knowledge_extractor.bat"
+LAUNCHER_IN_ZIP = "Start Engineering Knowledge Extractor.bat"
 
 ROOT = Path(__file__).resolve().parent.parent
 

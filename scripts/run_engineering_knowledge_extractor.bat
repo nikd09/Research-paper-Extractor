@@ -1,6 +1,6 @@
 @echo off
 setlocal EnableExtensions
-title Research Paper Extractor
+title Engineering Knowledge Extractor
 
 rem ---- Locate the project folder (zip root, or scripts\ inside the repo) ----
 set "ROOT=%~dp0"
@@ -84,7 +84,7 @@ if errorlevel 1 (
 rem ---- 3. Start the tool ----
 :run
 echo.
-echo Starting Research Paper Extractor. Keep this window open while you work.
+echo Starting Engineering Knowledge Extractor. Keep this window open while you work.
 ".venv\Scripts\python.exe" run_gui.py
 if errorlevel 1 (
     echo.

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<title>Engineering Knowledge Extraction Pipeline</title>
+<title>Engineering Knowledge Extractor</title>
 <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,8 +14,8 @@
       <div class="brand">
         <span class="brand-dot"></span>
         <div>
-          <h1>Engineering Knowledge Extraction Pipeline</h1>
-          <p class="subtitle">Bearing R&amp;D literature &rarr; structured JSON / Markdown / RAG chunks</p>
+          <h1>Engineering Knowledge Extractor</h1>
+          <p class="subtitle">Research papers &rarr; checked, readable summaries for your research topic</p>
         </div>
       </div>
       <div class="topbar-right">
@@ -55,10 +55,51 @@
         </div>
 
         <div class="field">
-          <label>Prompt Model <span class="info-badge" title="Only affects per-paper extraction. Verify/crosscheck/escalation use their own fixed cascade.">i</span></label>
+          <label>Model <span class="info-badge" title="The model tried first when processing papers. If it is busy, the tool moves on to the backups by itself.">i</span></label>
           <select id="modelSelect"></select>
           <div class="model-note" id="modelNote"></div>
         </div>
+
+        <details class="advanced-toggle" id="modelAdvanced">
+          <summary>Advanced: model names</summary>
+          <p class="subtitle-small">Change these only when a model stops working (for example "not found") or you are told to. Saved on this PC only.</p>
+          <datalist id="modelList"></datalist>
+          <div class="field">
+            <label>Processing papers: tried in this order</label>
+            <input type="text" id="mMain1" list="modelList" placeholder="Main model" />
+            <div class="model-test" data-for="mMain1"></div>
+            <input type="text" id="mMain2" list="modelList" placeholder="Backup 1" style="margin-top:6px" />
+            <div class="model-test" data-for="mMain2"></div>
+            <input type="text" id="mMain3" list="modelList" placeholder="Backup 2" style="margin-top:6px" />
+            <div class="model-test" data-for="mMain3"></div>
+          </div>
+          <div class="field">
+            <label>Second check (a cheaper model)</label>
+            <input type="text" id="mCrosscheck" list="modelList" />
+            <div class="model-test" data-for="mCrosscheck"></div>
+          </div>
+          <div class="field">
+            <label>Last check of difficult values</label>
+            <input type="text" id="mEscalation" list="modelList" />
+            <div class="model-test" data-for="mEscalation"></div>
+          </div>
+          <div class="field">
+            <label>Knowledge base: Flash / Pro</label>
+            <input type="text" id="mSynthFlash" list="modelList" />
+            <div class="model-test" data-for="mSynthFlash"></div>
+            <input type="text" id="mSynthPro" list="modelList" style="margin-top:6px" />
+            <div class="model-test" data-for="mSynthPro"></div>
+          </div>
+          <div class="actions">
+            <button class="btn btn-ghost" id="listModelsBtn">Show available models</button>
+            <button class="btn btn-ghost" id="testModelsBtn">Test</button>
+          </div>
+          <div class="actions">
+            <button class="btn btn-primary" id="saveModelsBtn">Save</button>
+            <button class="btn btn-ghost" id="resetModelsBtn">Reset to defaults</button>
+          </div>
+          <div class="pack-note" id="modelSettingsNote"></div>
+        </details>
 
         <div class="stats">
           <div class="stat">
@@ -185,7 +226,7 @@
     </div>
 
     <footer class="footer">
-      <span>Engineering Knowledge Extraction Pipeline</span>
+      <span>Engineering Knowledge Extractor</span>
     </footer>
 
   </div>
