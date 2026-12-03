@@ -383,7 +383,7 @@ class PipelineAPI:
 
     def browse_folder(self, current_path=""):
         start_dir = current_path if current_path and Path(current_path).exists() else str(Path.cwd())
-        result = self._window.create_file_dialog(webview.FOLDER_DIALOG, directory=start_dir)
+        result = self._window.create_file_dialog(webview.FileDialog.FOLDER, directory=start_dir)
         if result:
             return result[0]
         return None
@@ -569,7 +569,7 @@ class PipelineAPI:
 
         result = self._window.create_file_dialog(
 
-            webview.OPEN_DIALOG,
+            webview.FileDialog.OPEN,
 
             allow_multiple=True,
 
