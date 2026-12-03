@@ -9,6 +9,7 @@ and paths and fails the build if it finds any.
 """
 
 import fnmatch
+import json
 import re
 import subprocess
 import sys
@@ -19,6 +20,8 @@ from pathlib import Path
 TOOL = "Engineering_Knowledge_Extractor"
 LAUNCHER_SRC = "scripts/run_engineering_knowledge_extractor.bat"
 LAUNCHER_IN_ZIP = "Start Engineering Knowledge Extractor.bat"
+
+SHIPPED_PACK = "seat-recliner"
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -32,7 +35,7 @@ INCLUDE = [
     "schemas/*.json",
     "prompts/*.md",
     "packs/active_pack.json",
-    "packs/seat-recliner/pack.json",
+    f"packs/{SHIPPED_PACK}/pack.json",
     "run_gui.py",
     "requirements.txt",
     "requirements-gui.txt",
@@ -41,7 +44,7 @@ INCLUDE = [
 
 KNOWN_EXCLUDED = [
     ".github/*", "site/*", "tests/*", "papers/*", "knowledge_base/*", "docs/*",
-    "packs/pfas-corrosion/*", "CHANGELOG_v3.md", "README.md", "gui/README.md",
+    "packs/pfas-corrosion/*", "packs/seat-recliner-bearing/*", "CHANGELOG_v3.md", "README.md", "gui/README.md",
     "gui/gui_settings.json", "main.py", "synthesize.py", "Setup.bat",
     "Start GUI.bat", ".gitignore", "scripts/make_team_zip.py", LAUNCHER_SRC,
 ]
@@ -129,7 +132,12 @@ def main():
     names = []
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as zf:
         for rel in sorted(files):
-            zf.write(files[rel], f"{TOOL}/{rel}")
+            if rel == "packs/active_pack.json":
+                # Your own active topic may not be one that ships, so the
+                # zip always starts on the topic it contains.
+                zf.writestr(f"{TOOL}/{rel}", json.dumps({"active": SHIPPED_PACK}, indent=2))
+            else:
+                zf.write(files[rel], f"{TOOL}/{rel}")
             names.append(f"{TOOL}/{rel}")
         zf.writestr(f"{TOOL}/{LAUNCHER_IN_ZIP}", crlf(launcher.read_bytes()))
         names.append(f"{TOOL}/{LAUNCHER_IN_ZIP}")
