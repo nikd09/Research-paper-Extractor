@@ -126,7 +126,7 @@ class Experiment(BaseModel):
 
 # wear_mechanisms/failure_modes are pipeline narrative -- almost always a
 # paraphrase of the paper's own explanation, not a copy-paste of its
-# sentences. Downstream consumers (RAG/Markdown output, Copilot agents
+# sentences. Downstream consumers (RAG/Markdown output, retrieval agents
 # reading it) have no way to tell the difference from a plain string, so a
 # paraphrase has been surfaced in quotation marks as if directly quoting
 # the paper. `provenance` makes that distinction explicit per statement.
@@ -241,7 +241,7 @@ PerformanceMetrics = _build_performance_metrics_model(_PackLoader.get_active())
 # mentions automotive or seat-recliner applications at all.
 #
 # This is kept (it's a genuine business-relevance feature for the
-# downstream Copilot use case) but restructured so a fabricated-sounding
+# downstream retrieval use case) but restructured so a fabricated-sounding
 # claim can never be silently indistinguishable from a paper-stated one.
 
 class RelevanceNote(BaseModel):

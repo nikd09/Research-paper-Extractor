@@ -131,6 +131,8 @@ function setRunningUI(running) {
   el.browseOutput.disabled = running;
   el.modelSelect.disabled = running;
   el.runSynthBtn.disabled = running;
+  el.saveModelsBtn.disabled = running;
+  el.resetModelsBtn.disabled = running;
 }
 
 // ---------------------------------------------------------------------
@@ -493,6 +495,143 @@ el.cancelBtn.addEventListener("click", async () => {
 });
 
 // ---------------------------------------------------------------------
+// Advanced: model names
+// ---------------------------------------------------------------------
+
+const MODEL_FIELDS = {
+  mMain1: (c) => c.main[0] || "",
+  mMain2: (c) => c.main[1] || "",
+  mMain3: (c) => c.main[2] || "",
+  mCrosscheck: (c) => c.crosscheck,
+  mEscalation: (c) => c.escalation,
+  mSynthFlash: (c) => c.synthesis_flash,
+  mSynthPro: (c) => c.synthesis_pro,
+};
+el.saveModelsBtn = document.getElementById("saveModelsBtn");
+el.resetModelsBtn = document.getElementById("resetModelsBtn");
+el.testModelsBtn = document.getElementById("testModelsBtn");
+el.listModelsBtn = document.getElementById("listModelsBtn");
+el.modelSettingsNote = document.getElementById("modelSettingsNote");
+
+const shortName = (m) => (m || "").replace("models/", "");
+const fieldValue = (id) => document.getElementById(id).value.trim();
+
+function clearModelTests() {
+  document.querySelectorAll(".model-test").forEach((d) => {
+    d.textContent = "";
+    d.className = "model-test";
+  });
+}
+
+function fillModelFields(current) {
+  for (const [id, pick] of Object.entries(MODEL_FIELDS)) {
+    document.getElementById(id).value = shortName(pick(current));
+  }
+  clearModelTests();
+}
+
+async function refreshModelSelect(preferred) {
+  const models = await pywebview.api.get_models();
+  el.modelSelect.innerHTML = models
+    .map((m) => `<option value="${m}">${shortName(m)}</option>`)
+    .join("");
+  el.modelSelect.value = models.includes(preferred) ? preferred : models[0];
+}
+
+async function loadModelSettings() {
+  const { current, customised } = await pywebview.api.get_model_settings();
+  fillModelFields(current);
+  el.modelSettingsNote.className = "pack-note";
+  el.modelSettingsNote.textContent = customised
+    ? "This PC uses its own model names."
+    : "This PC uses the default model names.";
+}
+
+function collectModelSettings() {
+  return {
+    main: ["mMain1", "mMain2", "mMain3"].map(fieldValue).filter(Boolean),
+    crosscheck: fieldValue("mCrosscheck"),
+    escalation: fieldValue("mEscalation"),
+    synthesis_flash: fieldValue("mSynthFlash"),
+    synthesis_pro: fieldValue("mSynthPro"),
+  };
+}
+
+el.listModelsBtn.addEventListener("click", async () => {
+  el.modelSettingsNote.className = "pack-note";
+  el.modelSettingsNote.textContent = "Asking Google which models your key can use...";
+  const result = await pywebview.api.list_available_models();
+  if (result.error) {
+    el.modelSettingsNote.className = "pack-note warn";
+    el.modelSettingsNote.textContent = result.error;
+    return;
+  }
+  document.getElementById("modelList").innerHTML = result.models
+    .map((m) => `<option value="${shortName(m)}"></option>`)
+    .join("");
+  el.modelSettingsNote.className = "pack-note ok";
+  el.modelSettingsNote.textContent =
+    `${result.models.length} models found. Click into a box to pick one from the list.`;
+});
+
+el.testModelsBtn.addEventListener("click", async () => {
+  clearModelTests();
+  const ids = Object.keys(MODEL_FIELDS).filter((id) => fieldValue(id));
+  el.modelSettingsNote.className = "pack-note";
+  el.modelSettingsNote.textContent = "Testing... (one short request per model name)";
+  el.testModelsBtn.disabled = true;
+  const result = await pywebview.api.test_models(ids.map(fieldValue));
+  el.testModelsBtn.disabled = false;
+  if (result.error) {
+    el.modelSettingsNote.className = "pack-note warn";
+    el.modelSettingsNote.textContent = result.error;
+    return;
+  }
+  let bad = 0;
+  for (const id of ids) {
+    const name = fieldValue(id);
+    const r = result.results["models/" + shortName(name)];
+    const d = document.querySelector(`.model-test[data-for="${id}"]`);
+    if (!r) continue;
+    d.textContent = (r.ok ? "✓ " : "✗ ") + r.message;
+    d.className = "model-test " + (r.ok ? "ok" : "bad");
+    if (!r.ok) bad++;
+  }
+  el.modelSettingsNote.className = "pack-note " + (bad ? "warn" : "ok");
+  el.modelSettingsNote.textContent = bad
+    ? `${bad} name(s) did not work. Fix them before you save.`
+    : "All names work. Click Save to use them.";
+});
+
+el.saveModelsBtn.addEventListener("click", async () => {
+  const result = await pywebview.api.save_model_settings(collectModelSettings());
+  if (result.error) {
+    el.modelSettingsNote.className = "pack-note warn";
+    el.modelSettingsNote.textContent = result.error;
+    return;
+  }
+  fillModelFields(result.settings);
+  await refreshModelSelect(el.modelSelect.value);
+  el.modelSettingsNote.className = "pack-note ok";
+  el.modelSettingsNote.textContent = "Saved. Used from the next paper on, on this PC only.";
+  log("Model names saved for this PC.", "ok");
+});
+
+el.resetModelsBtn.addEventListener("click", async () => {
+  const result = await pywebview.api.reset_model_settings();
+  if (result.error) {
+    el.modelSettingsNote.className = "pack-note warn";
+    el.modelSettingsNote.textContent = result.error;
+    return;
+  }
+  fillModelFields(result.settings);
+  await refreshModelSelect(el.modelSelect.value);
+  el.modelSettingsNote.className = "pack-note ok";
+  el.modelSettingsNote.textContent = "Back to the default model names.";
+  log("Model names reset to the defaults.", "ok");
+});
+
+// ---------------------------------------------------------------------
 // Init
 // ---------------------------------------------------------------------
 
@@ -504,11 +643,8 @@ window.addEventListener("pywebviewready", async () => {
   el.inputDir.value = settings.input_dir;
   el.outputDir.value = settings.output_dir;
 
-  const models = await pywebview.api.get_models();
-  el.modelSelect.innerHTML = models
-    .map((m) => `<option value="${m}">${m.replace("models/", "")}</option>`)
-    .join("");
-  el.modelSelect.value = settings.model || models[0];
+  await refreshModelSelect(settings.model);
+  await loadModelSettings();
 
   const synthModels = await pywebview.api.get_synthesis_models();
   el.synthModelSelect.innerHTML = synthModels

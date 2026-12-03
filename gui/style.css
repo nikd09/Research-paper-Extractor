@@ -442,3 +442,14 @@ select {
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--text-faint); }
+
+.model-test {
+  font-size: 11px;
+  min-height: 14px;
+  margin-top: 2px;
+  color: var(--text-muted);
+}
+.model-test.ok { color: var(--success); }
+.model-test.bad { color: var(--error); }
+
+#modelAdvanced .field { margin-bottom: 14px; }

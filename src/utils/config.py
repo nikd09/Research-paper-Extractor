@@ -1,5 +1,7 @@
 from dotenv import load_dotenv
+import json
 import os
+import sys
 
 load_dotenv()
 
@@ -117,7 +119,7 @@ CROSSCHECK_MODELS = [
 # Flash-tier now -- "pro" gets a high thinking budget (see
 # Synthesizer.__init__) for deeper reasoning instead of a stronger model.
 SYNTHESIS_MODEL_OPTIONS = {
-    "flash": _FLASH_3_6,
+    "flash": _FLASH_3_7,
     "pro": _FLASH_3_8,
 }
 
@@ -137,6 +139,94 @@ STAGE_CONFIG = {
 }
 # Kept for anything still importing the old flat list (e.g. tests).
 PREFERRED_MODELS = EXTRACT_MODELS
+
+# ==========================
+# Per-PC model names (the app's "Advanced: model names" box)
+# ==========================
+# The defaults above are what every new copy of the tool starts with. The
+# app can save other model names to model_settings.json on one PC, so a
+# retired model can be replaced without editing this file. The file only
+# overrides; if it is missing, empty or broken, the defaults above apply.
+# Lists are changed in place because other modules hold references to them.
+MODEL_SETTINGS_FILE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+    "model_settings.json",
+)
+
+_DEFAULT_CROSSCHECK = list(CROSSCHECK_MODELS)
+DEFAULT_MODEL_SETTINGS = {
+    "main": list(EXTRACT_MODELS),
+    "crosscheck": CROSSCHECK_MODELS[0],
+    "escalation": ESCALATION_MODEL,
+    "synthesis_flash": SYNTHESIS_MODEL_OPTIONS["flash"],
+    "synthesis_pro": SYNTHESIS_MODEL_OPTIONS["pro"],
+}
+
+
+def normalize_model_name(name) -> str:
+    name = str(name or "").strip()
+    if name and not name.startswith("models/"):
+        name = "models/" + name
+    return name
+
+
+def clean_model_settings(raw) -> dict:
+    """Valid entries from raw, defaults for anything missing or blank."""
+    raw = raw if isinstance(raw, dict) else {}
+    main = []
+    for name in raw.get("main") or []:
+        name = normalize_model_name(name)
+        if name and name not in main:
+            main.append(name)
+    cleaned = {"main": main[:3] or list(DEFAULT_MODEL_SETTINGS["main"])}
+    for key in ("crosscheck", "escalation", "synthesis_flash", "synthesis_pro"):
+        cleaned[key] = normalize_model_name(raw.get(key)) or DEFAULT_MODEL_SETTINGS[key]
+    return cleaned
+
+
+def apply_model_settings(settings) -> dict:
+    global ESCALATION_MODEL
+    s = clean_model_settings(settings)
+    EXTRACT_MODELS[:] = s["main"]
+    RAG_MODELS[:] = s["main"]
+    VERIFY_CASCADE[0]["models"][:] = s["main"]
+
+    fallback = _DEFAULT_CROSSCHECK[1] if _DEFAULT_CROSSCHECK[1] in s["main"] else s["main"][-1]
+    if fallback == s["crosscheck"]:
+        fallback = next((m for m in s["main"] if m != s["crosscheck"]), fallback)
+    CROSSCHECK_MODELS[:] = [s["crosscheck"], fallback]
+
+    ESCALATION_MODEL = s["escalation"]
+    STAGE_CONFIG["verify_escalate"]["models"][:] = [ESCALATION_MODEL]
+    if MANUAL_PRO_VERIFY:
+        VERIFY_CASCADE[-1]["models"][:] = [ESCALATION_MODEL]
+
+    SYNTHESIS_MODEL_OPTIONS["flash"] = s["synthesis_flash"]
+    SYNTHESIS_MODEL_OPTIONS["pro"] = s["synthesis_pro"]
+    return s
+
+
+def current_model_settings() -> dict:
+    return {
+        "main": list(EXTRACT_MODELS),
+        "crosscheck": CROSSCHECK_MODELS[0],
+        "escalation": ESCALATION_MODEL,
+        "synthesis_flash": SYNTHESIS_MODEL_OPTIONS["flash"],
+        "synthesis_pro": SYNTHESIS_MODEL_OPTIONS["pro"],
+    }
+
+
+def _load_saved_model_settings():
+    if not os.path.exists(MODEL_SETTINGS_FILE):
+        return
+    try:
+        with open(MODEL_SETTINGS_FILE, encoding="utf-8") as f:
+            apply_model_settings(json.load(f))
+    except Exception as e:
+        print(f"[config] Ignoring {MODEL_SETTINGS_FILE} ({e}); using the default models.", file=sys.stderr)
+
+
+_load_saved_model_settings()
 
 # Retries on the SAME model, for ordinary transient errors only (e.g. a
 # dropped connection). Overload errors (503/504/read timeout) are never
