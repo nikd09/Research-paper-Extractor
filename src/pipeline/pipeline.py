@@ -28,6 +28,7 @@ from src.utils.paper_id import PaperID
 from src.utils.file_utils import FileUtils
 from src.packs.loader import PackLoader
 from src.packs.output_guard import check_output_folder, stamp_output_folder
+from src.pipeline.checkpoint import Checkpoint
 from pathlib import Path
 
 class Pipeline:
@@ -100,31 +101,63 @@ class Pipeline:
             figure_manifest, figure_images = FigureExtractor.build_manifest_and_images(document.path)
 
         # -------------------------------------------------
+        # Resume: reuse steps an earlier, unfinished run of this same PDF
+        # (same research topic) already completed. See checkpoint.py.
+        # -------------------------------------------------
+
+        paper_id = PaperID.from_pdf(document.path)
+        checkpoint = Checkpoint(output_dir, base_name, paper_id, active_pack.id)
+        resume_from = checkpoint.last_done()
+        earlier_seconds = checkpoint.meta["seconds"] if resume_from else 0.0
+        if resume_from:
+            self.provider.model_call_log.update(checkpoint.meta["models"])
+            Logger.success(
+                f"[resume] Reusing finished steps from an earlier run: {', '.join(checkpoint.meta['done'])}."
+            )
+            # The newest saved analysis (the rag step stores the summary, not the analysis).
+            latest = next(st for st in ("escalate", "crosscheck", "verify", "extract") if checkpoint.done(st))
+            analysis = checkpoint.load(latest, PaperAnalysis)
+
+        def elapsed():
+            return earlier_seconds + time.perf_counter() - start_time
+
+        def reused(label):
+            emit(f"{label} (done in an earlier run, reused)")
+
+        # -------------------------------------------------
         # Prompt 1+2 (merged) -- understand, then extract, in one call
         # Free-tier-first key pool (stage="extract").
         # -------------------------------------------------
 
-        emit("Understanding paper and extracting engineering knowledge...")
-
-        analysis = self.ai.extract(
-            "Prompt_12_Understand_And_Extract.md",
-            extract_text,
-            schema=PaperAnalysis,
-            stage="extract",
-        )
+        label = "Understanding paper and extracting engineering knowledge..."
+        if checkpoint.done("extract"):
+            reused(label)
+        else:
+            emit(label)
+            analysis = self.ai.extract(
+                "Prompt_12_Understand_And_Extract.md",
+                extract_text,
+                schema=PaperAnalysis,
+                stage="extract",
+            )
+            checkpoint.save("extract", analysis, self.provider.model_call_log, elapsed())
 
         # -------------------------------------------------
-        # Prompt 3 -- verification. Flash-tier, free keys #1/#2 first
-        # (stage="verify" cascade), figure-targeted rather than whole-PDF:
+        # Prompt 3 -- verification. Figure-targeted rather than whole-PDF:
         # the manifest tells the model exactly which attached image has
-        # which figure.
+        # which figure. Then Fix #1: deterministic numeric-grounding pass,
+        # which flags (does not silently accept) any number+unit claim not
+        # found verbatim in the source text.
         # -------------------------------------------------
 
-        emit("Verifying extraction (figure-targeted, free-tier)...")
-
-        analysis = self.ai.extract(
-            "Prompt_3_Verification.md",
-            f"""
+        label = "Verifying extraction (figure-targeted, free-tier)..."
+        if checkpoint.done("verify"):
+            reused(label)
+        else:
+            emit(label)
+            analysis = self.ai.extract(
+                "Prompt_3_Verification.md",
+                f"""
 Original Research Paper (text)
 
 {document.text}
@@ -141,19 +174,13 @@ Engineering Knowledge
 
 {analysis.model_dump_json(indent=2)}
 """,
-            schema=PaperAnalysis,
-            stage="verify",
-            images=figure_images if ENABLE_MULTIMODAL_VERIFY else None,
-        )
-
-        # -------------------------------------------------
-        # Fix #1: deterministic numeric-grounding pass. Flags (does not
-        # silently accept) any number+unit claim not found verbatim in the
-        # source text even after the figure-targeted verify pass.
-        # -------------------------------------------------
-
-        if ENABLE_NUMERIC_VALIDATION:
-            NumericValidator.annotate(analysis, document.text)
+                schema=PaperAnalysis,
+                stage="verify",
+                images=figure_images if ENABLE_MULTIMODAL_VERIFY else None,
+            )
+            if ENABLE_NUMERIC_VALIDATION:
+                NumericValidator.annotate(analysis, document.text)
+            checkpoint.save("verify", analysis, self.provider.model_call_log, elapsed())
 
         # -------------------------------------------------
         # Fix #5: dual-model cross-check. Independent extraction with a
@@ -163,32 +190,42 @@ Engineering Knowledge
         # -------------------------------------------------
 
         if ENABLE_CROSSCHECK:
-            emit("Cross-checking numeric fields against an independent extraction...")
-            try:
-                crosscheck_analysis = self.ai.extract(
-                    "Prompt_12_Understand_And_Extract.md",
-                    extract_text,
-                    schema=PaperAnalysis,
-                    stage="crosscheck",
-                    images=figure_images if ENABLE_MULTIMODAL_VERIFY else None,
-                )
-                CrossChecker.compare(
-                    analysis,
-                    crosscheck_analysis,
-                    secondary_model_label=CROSSCHECK_MODELS[0],
-                )
-            except Exception as e:
-                Logger.warning(f"[crosscheck] Skipped due to error: {e}")
+            label = "Cross-checking numeric fields against an independent extraction..."
+            if checkpoint.done("crosscheck"):
+                reused(label)
+            else:
+                emit(label)
+                try:
+                    crosscheck_analysis = self.ai.extract(
+                        "Prompt_12_Understand_And_Extract.md",
+                        extract_text,
+                        schema=PaperAnalysis,
+                        stage="crosscheck",
+                        images=figure_images if ENABLE_MULTIMODAL_VERIFY else None,
+                    )
+                    CrossChecker.compare(
+                        analysis,
+                        crosscheck_analysis,
+                        secondary_model_label=CROSSCHECK_MODELS[0],
+                    )
+                except Exception as e:
+                    Logger.warning(f"[crosscheck] Skipped due to error: {e}")
+                checkpoint.save("crosscheck", analysis, self.provider.model_call_log, elapsed())
 
         # -------------------------------------------------
-        # Last-resort escalation to Pro (paid). Only runs the API call at
-        # all if something is STILL flagged after verify + crosscheck --
-        # and only sends those specific values, not the whole paper.
+        # Last-resort escalation. Only runs the API call at all if
+        # something is STILL flagged after verify + crosscheck -- and only
+        # sends those specific values, not the whole paper.
         # -------------------------------------------------
 
         if ENABLE_ESCALATION:
-            emit("Escalating any still-unresolved values to Pro (last resort)...")
-            Escalator.run(self.ai, analysis, figure_manifest, figure_images, document.text)
+            label = "Escalating any still-unresolved values to Pro (last resort)..."
+            if checkpoint.done("escalate"):
+                reused(label)
+            else:
+                emit(label)
+                Escalator.run(self.ai, analysis, figure_manifest, figure_images, document.text)
+                checkpoint.save("escalate", analysis, self.provider.model_call_log, elapsed())
 
         # -------------------------------------------------
         # Prompt 4 (merged) -- Markdown + Chunks in one call
@@ -196,24 +233,27 @@ Engineering Knowledge
         # metadata stamping so `models_used` captures this stage too.
         # -------------------------------------------------
 
-        emit("Generating Markdown and Chunks...")
-
-        rag_output = self.ai.extract(
-            "Prompt_4_RAG_Optimization.md",
-            f"""
+        label = "Generating Markdown and Chunks..."
+        if checkpoint.done("rag"):
+            reused(label)
+            rag_output = checkpoint.load("rag", RagOutput)
+        else:
+            emit(label)
+            rag_output = self.ai.extract(
+                "Prompt_4_RAG_Optimization.md",
+                f"""
 {analysis.model_dump_json(indent=2)}
 """,
-            schema=RagOutput,
-            stage="rag",
-        )
+                schema=RagOutput,
+                stage="rag",
+            )
+            checkpoint.save("rag", rag_output, self.provider.model_call_log, elapsed())
 
         # -------------------------------------------------
         # Processing Metadata
         # -------------------------------------------------
 
-        analysis.processing.paper_id = PaperID.from_pdf(
-            document.path
-        )
+        analysis.processing.paper_id = paper_id
 
         analysis.processing.source_file = document.filename
 
@@ -225,10 +265,7 @@ Engineering Knowledge
             datetime.now().isoformat()
         )
 
-        analysis.processing.processing_time_seconds = round(
-            time.perf_counter() - start_time,
-            2,
-        )
+        analysis.processing.processing_time_seconds = round(elapsed(), 2)
 
         # CONFIRMED BUG (fixed here): this used to be hardcoded to "" with
         # a comment "model will be filled automatically later" -- it never
@@ -278,4 +315,5 @@ Engineering Knowledge
             chunk_path,
         )
 
+        checkpoint.clear()
         return analysis
