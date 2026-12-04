@@ -2,7 +2,7 @@
 Phase 4 -- stops two different packs' results from silently ending up in
 the same output folder.
 
-Without this, nothing would notice if someone ran the seat-recliner pack
+Without this, nothing would notice if someone ran one pack
 into outputs/, then later ran the pfas-corrosion pack into the SAME
 outputs/ folder: the knowledge-base build would happily mix
 friction/wear records with corrosion records under one summary, and

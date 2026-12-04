@@ -1,18 +1,17 @@
 """
-A "pack" is everything that used to be welded into the seat-recliner
-application: which performance metrics get extracted from a paper, what
+A "pack" (shown as "research topic" in the app) is everything that used to
+be welded into the first application: which performance metrics get extracted from a paper, what
 "relevant to our use case" means, whether a PFAS/fluoropolymer material
 is something to exclude or something to specifically study, the target
 operating envelope, and where the output files land.
 
 Before packs existed, this information was typed out separately in
 validator.py, crosscheck.py, escalation.py, three prompt files, and
-synthesize.py -- six places, one seat recliner. A pack collects all of it
+synthesize.py -- six places, one application. A pack collects all of it
 into one file, so a new research focus is "write one new pack.json and
 select it," not "edit six files and hope nothing was missed."
 
-See packs/seat-recliner/pack.json for the real, running example this was
-migrated from, and packs/pfas-corrosion/pack.json for a second real pack.
+See packs/polymer-sliding-bearings/pack.json for a complete example.
 """
 
 from typing import List
@@ -27,8 +26,7 @@ class ComplianceRule(BaseModel):
     changes per pack:
 
       "exclude" -- flagged materials are disqualified from top
-                   recommendations (the seat-recliner case: PFAS-free is
-                   a hard requirement).
+                   recommendations (PFAS-free is a hard requirement).
       "include" -- flagged materials are exactly what's being studied,
                    not something to filter out (the PFAS-corrosion case).
       "note"    -- flagged for visibility only, no ranking effect.
@@ -59,7 +57,7 @@ class Pack(BaseModel):
     metrics: List[str] = Field(default_factory=list)
 
     # Which RelevanceNote fields Relevance should have, e.g.
-    # ["seat_recliner_relevance", "automotive_relevance"]. ORDER MATTERS:
+    # ["sliding_bearing_relevance", "automotive_relevance"]. ORDER MATTERS:
     # the FIRST entry is treated as the "primary" relevance target --
     # src/knowledge_base/builder.py uses it to decide whether a paper
     # counts as relevant at all when building the knowledge base. List

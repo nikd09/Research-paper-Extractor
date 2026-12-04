@@ -21,7 +21,7 @@ from src.packs.pack import Pack
 PACKS_DIR = Path("packs")
 ACTIVE_PACK_FILE = PACKS_DIR / "active_pack.json"
 
-DEFAULT_PACK_ID = "seat-recliner"
+DEFAULT_PACK_ID = "polymer-sliding-bearings"
 
 
 class PackLoader:
@@ -83,16 +83,16 @@ class PackLoader:
             try:
                 cls._active_cache = cls.load(cls.get_active_id())
             except FileNotFoundError:
-                # No packs directory at all yet (e.g. a fresh checkout before
-                # packs/seat-recliner/pack.json is created) -- fall back to
-                # the built-in defaults so the pipeline still runs.
+                # The active topic's file is missing -- fall back to a
+                # neutral built-in topic so the tool still starts.
                 cls._active_cache = Pack(
-                    id="seat-recliner",
-                    name="Seat recliner sliding layer",
+                    id="polymer-sliding-bearings",
+                    name="Polymer sliding bearings: friction and wear",
+                    application="Polymer and polymer-composite materials for plain (sliding) bearings.",
                     metrics=[
                         "friction_coefficients", "wear_rates", "mechanical_properties",
                         "loads", "temperatures", "sliding_speeds",
                     ],
-                    relevance_targets=["seat_recliner_relevance", "automotive_relevance"],
+                    relevance_targets=["sliding_bearing_relevance"],
                 )
         return cls._active_cache
